@@ -1,3 +1,14 @@
+# appvol 0.8.2 (2026-12-17)
+
+## Fixed
+
+- An auto target or stream profile now tries every identifier variant when it
+  resolves its icon, instead of only the first one. An application that
+  advertises several variants could sort an unhelpful one first, find no desktop
+  entry and leave the OSD and the window on the generic volume placeholder even
+  though a matching `.desktop` entry existed under another variant. The running
+  applications list and the editor chips now resolve icons the same way.
+
 # appvol 0.8.1 (2026-11-08)
 
 The profile cycle now skips Active while it matches no stream, and the CLI gains

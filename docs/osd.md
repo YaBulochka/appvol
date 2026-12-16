@@ -74,12 +74,16 @@ still follows **OSD App Name**.
 
 A profile takes its icon from, in this order: its own `icon` key, when the theme
 can render it; the matched stream, through the same chain as below, when the
-profile has an `include`; and the `.desktop` file of the target identifier,
-looked up by file name and by `StartupWMClass`. The target is the first `include`
-entry, or, for a profile that only excludes applications, the first `exclude`
-entry. A `steam_app_<appid>` identifier also reaches the game icon the theme
+profile has an `include`; and the `.desktop` file of the target identifiers,
+looked up by file name and by `StartupWMClass`. Every `include` entry is tried in
+order until one resolves, so an auto target's variant list can reach the entry
+behind a later variant when the first sorted one does not match a desktop entry.
+A profile that only excludes applications tries its `exclude` entries the same
+way. A `steam_app_<appid>` identifier also reaches the game icon the theme
 keeps as `steam_icon_<appid>`. When all of them come up empty the generic volume
-icon is used, so the caption is never left without an icon.
+icon is used, so the caption is never left without an icon. The running
+applications list and the editor chips use the same lookup with the application
+label and its variants.
 
 ## Where the icon comes from
 

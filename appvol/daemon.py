@@ -27,7 +27,7 @@ import signal
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 
@@ -1111,6 +1111,25 @@ class Daemon(dbus.service.Object):
         )
         return name, icon or ""
 
+    def _resolve_icon_hints(
+        self, hints: Iterable[str], props: Mapping[str, str], pid: int
+    ) -> str | None:
+        """Resolve an application icon, trying every identifier as a hint.
+
+        A profile or an auto target can carry several variants of one
+        application, and the first one is not always the one a desktop entry
+        knows: a dotted executable name also yields its suffix as a variant,
+        which sorts first but matches no desktop entry, while the full name can
+        find the entry through its ``StartupWMClass=``.  The stream properties
+        are tried by every call and their lookup is cached, so the extra calls
+        are cheap.
+        """
+        for hint in hints:
+            icon = resolve_icon(desktop_file_name=hint, props=props, pid=pid)
+            if icon:
+                return icon
+        return None
+
     def _profile_icon(self, profile: Profile, result: MatchResult, by_index: dict[int, Stream]) -> str:
         """Icon for a stream profile: its own, the included, the excluded, or a volume icon.
 
@@ -1119,26 +1138,23 @@ class Daemon(dbus.service.Object):
         meaningless for a profile that selects many: an ``exclude`` profile would
         otherwise show an arbitrary application that happens to be playing.  So
         the stream properties are only consulted when ``include`` names the
-        target; an ``exclude`` profile falls back to the first excluded
-        application instead.
+        target; an ``exclude`` profile falls back to the excluded applications
+        instead.
         """
         if profile.icon:
             if resolvable(profile.icon):
                 return profile.icon
             log.warning("icon %r of profile %s is not in the icon theme", profile.icon, profile.id)
         pid = 0
+        props: Mapping[str, str] = {}
         if profile.include:
             first = by_index[result.indices[0]] if result.indices else None
             props = first.props if first else {}
             pid = first.pid if first else 0
-            hint = profile.include[0]
+            hints: Iterable[str] = profile.include
         else:
-            props = {}
-            hint = profile.exclude[0] if profile.exclude else ""
-        return (
-            resolve_icon(desktop_file_name=hint, props=props, pid=pid)
-            or PROFILE_FALLBACK_ICON
-        )
+            hints = profile.exclude
+        return self._resolve_icon_hints(hints, props, pid) or PROFILE_FALLBACK_ICON
 
     def _step_of(self, profile: Profile, step_percent: float) -> float:
         """The step to apply: the caller's, else the profile's, else the config's."""
@@ -1422,12 +1438,9 @@ class Daemon(dbus.service.Object):
         entries = []
         for application in group_streams(streams):
             first = by_index[application.indices[0]]
-            entries.append(
-                {
-                    **application.summary(),
-                    "icon": resolve_icon(props=first.props, pid=first.pid) or "",
-                }
-            )
+            hints = tuple(dict.fromkeys((application.label, *sorted(application.variants))))
+            icon = self._resolve_icon_hints(hints, first.props, first.pid)
+            entries.append({**application.summary(), "icon": icon or ""})
         return {"ok": True, "applications": entries, "current": self.state.selection.current}
 
     def _overview(self) -> dict:
