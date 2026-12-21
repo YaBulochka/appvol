@@ -281,7 +281,7 @@ imports =
 Restart Plasma or launch daemon manually:
 
 ```
-systemctl --user enable --now appvold
+systemctl --user start appvold
 ```
 
 
