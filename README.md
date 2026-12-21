@@ -196,6 +196,7 @@ The files of a release (`X.Y.Z` is its version):
 | Arch Linux                             | `appvol-X.Y.Z-1-any.pkg.tar.zst` and `appvol-gui-X.Y.Z-1-any.pkg.tar.zst` |
 | Debian-based (Debian, Ubuntu, Kubuntu) | `appvol_X.Y.Z-1_all.deb` and `appvol-gui_X.Y.Z-1_all.deb`                 |
 | Fedora-based (Fedora, Nobara, Bazzite) | `appvol-X.Y.Z-1.noarch.rpm` and `appvol-gui-X.Y.Z-1.noarch.rpm`           |
+| NixOS                                  | Add `nix/appvol.nix` as imoprt in `configuration.nix`                     |
 | any distribution                       | `appvol-X.Y.Z.tar.gz`, the source archive with `install.sh`               |
 | all of the above                       | `SHA256SUMS`                                                              |
 
@@ -264,6 +265,25 @@ and repeat the install; a layer can also hold back an image update until you
 remove it. A per-user install from the source archive skips the reboot and the
 layer, but only works when the Python modules are already on the image; see
 [Any distribution, no root](#any-distribution-no-root).
+
+## NixOS
+Copy `nix/appvol.nix` into `/etc/nixos` and add it as import into 
+configuration.nix:
+```
+imports =
+    [ # Include the results of the hardware scan.
+      ./hardware-configuration.nix
+      # Other imports
+      # ...
+      ./appvol.nix
+    ];
+```
+Restart Plasma or launch daemon manually:
+
+```
+systemctl --user enable --now appvold
+```
+
 
 ### SteamOS (Desktop Mode)
 
