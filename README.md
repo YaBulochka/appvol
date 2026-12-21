@@ -278,11 +278,7 @@ imports =
       ./appvol.nix
     ];
 ```
-Restart Plasma or launch daemon manually:
-
-```
-systemctl --user start appvold
-```
+Rebuild a system and restart Plasma.
 
 
 ### SteamOS (Desktop Mode)
